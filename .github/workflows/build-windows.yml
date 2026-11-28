@@ -1,0 +1,34 @@
+name: Build VIctory-Fast Windows EXE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Build Windows release
+        run: cargo build --release --locked -p victory
+      - name: Package files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/target/release | Out-Null
+          Copy-Item target/release/victory.exe dist/target/release/
+          Copy-Item scripts dist/scripts -Recurse
+          Copy-Item Play-VIctory.cmd, victory.example.toml, README.md, LICENSE, .victory-root dist/
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIctory-Fast-Windows
+          path: dist/
+          if-no-files-found: error
+          include-hidden-files: true
